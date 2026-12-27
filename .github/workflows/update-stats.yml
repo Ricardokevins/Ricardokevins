@@ -1,0 +1,38 @@
+name: Update GitHub Stats SVG
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - '.github/workflows/update-stats.yml'
+      - '.github/scripts/generate_stats_svg.py'
+  schedule:
+    - cron: '15 0 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-stats:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Generate stats SVG
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_USER: ${{ github.repository_owner }}
+        run: python3 .github/scripts/generate_stats_svg.py --output charts/github-stats.svg
+
+      - name: Commit updated SVG if changed
+        run: |
+          if ! git diff --quiet charts/github-stats.svg; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add charts/github-stats.svg
+            git commit -m "chore: auto-update GitHub stats SVG [skip ci]"
+            git push
+          fi
